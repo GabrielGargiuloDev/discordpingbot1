@@ -9,8 +9,9 @@ import urllib.request
 from datetime import datetime, timedelta, timezone
 
 API = os.getenv("DISCORD_API") or "https://discord.com/api/v10"
-TOKEN = os.environ["DISCORD_BOT_TOKEN"]
-CHANNEL = os.environ["CHANNEL_ID"]
+# toglie spazi e a capo finiti per sbaglio nei secret quando sono stati incollati
+TOKEN = "".join(os.environ["DISCORD_BOT_TOKEN"].split())
+CHANNEL = "".join(os.environ["CHANNEL_ID"].split())
 MODE = os.getenv("MODE") or "normale"  # solo_lettura | messaggio_di_test | normale
 WAIT = timedelta(minutes=int(os.getenv("WAIT_MINUTES") or 60))
 SLACK = timedelta(minutes=int(os.getenv("SLACK_MINUTES") or 5))  # tolleranza tra un avviso e il successivo
