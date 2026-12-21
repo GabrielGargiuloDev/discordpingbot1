@@ -1,0 +1,32 @@
+name: Cell check
+
+on:
+  schedule:
+    # Ogni 10 minuti (orario UTC). Lo script decide da solo se è passata un'ora.
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+    inputs:
+      modalita:
+        description: "solo_lettura = guarda e basta | messaggio_di_test = manda [TEST] senza ping | normale = avvisa davvero con @everyone"
+        type: choice
+        options: [solo_lettura, messaggio_di_test, normale]
+        default: solo_lettura
+
+concurrency:
+  group: cell-check
+  cancel-in-progress: false
+
+jobs:
+  controllo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Controlla il canale e avvisa se serve
+        run: python3 check_cell.py
+        env:
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          CHANNEL_ID: ${{ secrets.CHANNEL_ID }}
+          # Le esecuzioni automatiche sono in sola lettura finché non si cambia
+          # 'solo_lettura' in 'normale' qui sotto (così parte l'@everyone vero).
+          MODE: ${{ inputs.modalita || 'solo_lettura' }}
