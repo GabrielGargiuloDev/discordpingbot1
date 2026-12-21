@@ -27,6 +27,5 @@ jobs:
         env:
           DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
           CHANNEL_ID: ${{ secrets.CHANNEL_ID }}
-          # Le esecuzioni automatiche sono in sola lettura finché non si cambia
-          # 'solo_lettura' in 'normale' qui sotto (così parte l'@everyone vero).
-          MODE: ${{ inputs.modalita || 'solo_lettura' }}
+          # Scheduled runs post the real alert with @everyone. To stop them: Actions, Cell check, menu, Disable workflow.
+          MODE: ${{ inputs.modalita || 'normale' }}
