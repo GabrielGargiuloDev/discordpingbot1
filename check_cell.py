@@ -125,7 +125,7 @@ def main():
         kind = "avviso" if alert and (check_time is None or alert > check_time) else "check"
         age = now - ref
         due = age >= (WAIT - SLACK if kind == "avviso" else WAIT)
-        due_at = ref + WAIT
+        due_at = min(ref + WAIT, now)
         print(f"Ultimo riferimento: {kind}, {int(age.total_seconds() // 60)} minuti fa")
     print("Avviso dovuto:", "SI" if due else "no")
     if MODE == "solo_lettura":
