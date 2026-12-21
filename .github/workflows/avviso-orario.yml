@@ -1,0 +1,43 @@
+name: Avviso orario
+
+on:
+  schedule:
+    # Ogni ora al minuto 7 (orario UTC, per l'Italia il minuto è lo stesso).
+    # Evito il minuto 0 perché a inizio ora GitHub è molto carico e può ritardare o saltare le esecuzioni.
+    - cron: "7 * * * *"
+  workflow_dispatch:
+    inputs:
+      senza_everyone:
+        description: "Test: manda il messaggio SENZA @everyone"
+        type: boolean
+        default: true
+
+jobs:
+  avviso:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    env:
+      # Testo dell'avviso: modificalo qui.
+      MESSAGE: "⏰ Avviso orario!"
+      # L'URL del webhook sta nei secret del repository, mai nel codice.
+      WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+      # Vuoto nelle esecuzioni programmate, quindi lì scatta sempre @everyone.
+      SENZA_EVERYONE: ${{ inputs.senza_everyone }}
+    steps:
+      - name: Invia l'avviso su Discord
+        run: |
+          if [ -z "$WEBHOOK_URL" ]; then
+            echo "Manca il secret DISCORD_WEBHOOK_URL" >&2
+            exit 1
+          fi
+          if [ "$SENZA_EVERYONE" = "true" ]; then
+            CONTENT="[TEST] $MESSAGE"
+          else
+            CONTENT="@everyone $MESSAGE"
+          fi
+          PAYLOAD=$(jq -n --arg c "$CONTENT" '{content: $c, allowed_mentions: {parse: ["everyone"]}}')
+          curl --fail-with-body --silent --show-error --retry 3 --retry-delay 5 \
+            -H "Content-Type: application/json" \
+            -d "$PAYLOAD" \
+            "$WEBHOOK_URL"
+          echo "Avviso inviato"
