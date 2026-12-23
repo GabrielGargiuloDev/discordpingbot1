@@ -1,4 +1,4 @@
-"""Controlla il canale e, se è passata un'ora senza un "checked", manda l'avviso "Cell Check Required"."""
+"""Controlla il canale e, se sono passati 35 minuti senza un "checked", manda l'avviso "Cell Check Required"."""
 import json
 import os
 import re
@@ -13,8 +13,8 @@ API = os.getenv("DISCORD_API") or "https://discord.com/api/v10"
 TOKEN = "".join(os.environ["DISCORD_BOT_TOKEN"].split())
 CHANNEL = "".join(os.environ["CHANNEL_ID"].split())
 MODE = os.getenv("MODE") or "normale"  # solo_lettura | messaggio_di_test | normale
-WAIT = timedelta(minutes=int(os.getenv("WAIT_MINUTES") or 60))
-SLACK = timedelta(minutes=int(os.getenv("SLACK_MINUTES") or 5))  # tolleranza tra un avviso e il successivo
+WAIT = timedelta(minutes=int(os.getenv("WAIT_MINUTES") or 35))
+SLACK = timedelta(minutes=int(os.getenv("SLACK_MINUTES") or 2))  # tolleranza tra un avviso e il successivo
 MAX_PAGES = 10  # al massimo 1000 messaggi a ritroso
 TITLE = "Cell Check Required"
 # "checked" da solo (anche con ! intorno) oppure "! checked !" dentro una frase
@@ -94,7 +94,7 @@ def alert_body(check, due_at, content, everyone):
     last = f"<t:{unix(check[0])}:F>" if check else "none found"
     by = f"<@{check[1]}>" if check else "none found"
     description = (
-        "**The one-hour check window has closed.**\n\n"
+        "**The 35-minute check window has closed.**\n\n"
         f"**Last check:** {last}\n"
         f"**Checked by:** {by}\n"
         f"**Was due:** <t:{unix(due_at)}:R>\n\n"
@@ -106,7 +106,7 @@ def alert_body(check, due_at, content, everyone):
             "title": TITLE,
             "description": description,
             "color": 0xE67E22,
-            "footer": {"text": "This alert is sent once per missed hourly check."},
+            "footer": {"text": "This alert is sent once per missed 35-minute check."},
         }],
         "allowed_mentions": {"parse": ["everyone"] if everyone else []},
     }
