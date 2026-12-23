@@ -1,0 +1,96 @@
+name: Conta check
+on:
+  workflow_dispatch:
+concurrency:
+  group: conta-check
+  cancel-in-progress: false
+jobs:
+  conta:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Conta i check nel canale (solo lettura, non scrive su Discord)
+        env:
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          CHANNEL_ID: ${{ secrets.CHANNEL_ID }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import re
+          import time
+          import urllib.error
+          import urllib.request
+          from datetime import datetime, timedelta, timezone
+          from zoneinfo import ZoneInfo
+
+          API = os.getenv("DISCORD_API") or "https://discord.com/api/v10"
+          TOKEN = "".join(os.environ["DISCORD_BOT_TOKEN"].split())
+          CHANNEL = "".join(os.environ["CHANNEL_ID"].split())
+          CHECK_ONLY = re.compile(r"^\W*checked\W*$", re.I)
+          CHECK_BANG = re.compile(r"!\s*checked\s*!", re.I)
+          ROME = ZoneInfo("Europe/Rome")
+
+
+          def get(path):
+              for _ in range(5):
+                  req = urllib.request.Request(
+                      API + path,
+                      headers={"Authorization": "Bot " + TOKEN, "User-Agent": "DiscordBot (cell-check, 1.0)"},
+                  )
+                  try:
+                      with urllib.request.urlopen(req, timeout=20) as r:
+                          return json.load(r)
+                  except urllib.error.HTTPError as e:
+                      if e.code == 429:
+                          time.sleep(float(json.loads(e.read() or b"{}").get("retry_after", 1)) + 0.5)
+                          continue
+                      raise SystemExit(f"Errore Discord {e.code}: {e.read().decode()[:200]}")
+              raise SystemExit("Troppi tentativi")
+
+
+          now = datetime.now(timezone.utc)
+          limit_7d = now - timedelta(days=7)
+          midnight = now.astimezone(ROME).replace(hour=0, minute=0, second=0, microsecond=0)
+
+          checks = []  # (orario, id autore)
+          humans = 0
+          before = None
+          done = False
+          for _ in range(60):
+              url = f"/channels/{CHANNEL}/messages?limit=100" + (f"&before={before}" if before else "")
+              page = get(url)
+              if not page:
+                  break
+              for m in page:
+                  when = datetime.fromisoformat(m["timestamp"])
+                  if when < limit_7d:
+                      done = True
+                      break
+                  if m["author"].get("bot") or m.get("webhook_id"):
+                      continue
+                  humans += 1
+                  text = m.get("content") or ""
+                  if CHECK_ONLY.match(text.strip()) or CHECK_BANG.search(text):
+                      checks.append((when, m["author"]["id"]))
+              if done:
+                  break
+              before = page[-1]["id"]
+
+          print(f"Messaggi di persone letti negli ultimi 7 giorni: {humans}")
+          print(f"Adesso: {now.astimezone(ROME):%d/%m/%Y %H:%M} (ora italiana)")
+
+
+          def riga(nome, da):
+              sel = [c for c in checks if c[0] >= da]
+              print(f"{nome}: {len(sel)} check da {len({c[1] for c in sel})} persone")
+
+
+          riga("Ultima ora", now - timedelta(hours=1))
+          riga("Oggi (dalle 00:00)", midnight)
+          riga("Ultime 24 ore", now - timedelta(hours=24))
+          riga("Ultimi 7 giorni", limit_7d)
+          if checks:
+              last = max(checks)[0].astimezone(ROME)
+              print(f"Ultimo check: {last:%d/%m/%Y %H:%M} (ora italiana)")
+          PY
