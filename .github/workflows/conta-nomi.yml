@@ -93,15 +93,15 @@ jobs:
          return sum(1 for w, u in checks if u == uid and w >= da)
 
 
-     d1 = now - timedelta(hours=24)
+     d1 = now - timedelta(hours=48)
      righe = []
      for uid in authors:
          righe.append((conta(uid, midnight), conta(uid, d1), conta(uid, limit_7d), nome(uid)))
      righe.sort(key=lambda r: (-r[0], -r[1], -r[2], r[3].lower()))
      print()
-     print("Check per persona (oggi, ultime 24 ore, ultimi 7 giorni):")
+     print("Check per persona (oggi, ultime 48 ore, ultimi 7 giorni):")
      for oggi, g1, g7, n in righe:
-         print(f"{oggi} oggi, {g1} in 24 ore, {g7} in 7 giorni  ->  {n}")
+         print(f"{oggi} oggi, {g1} in 48 ore, {g7} in 7 giorni  ->  {n}")
      print()
      print(f"Totale persone: {len(righe)}, check negli ultimi 7 giorni: {sum(r[2] for r in righe)}")
      PY
